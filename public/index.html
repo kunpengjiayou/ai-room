@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="wechat">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="airoom-build" content="sendfix3">
+<title>AI 房间</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root, html[data-theme="wechat"] { --bg:#ededed; --bar:#f7f7f7; --panel:#fff; --text:#111; --muted:#888; --line:#ddd; --bubble-ai:#fff; --bubble-me:#95ec69; --accent:#07c160; --chip:#fff; }
+  html[data-theme="dark"] { --bg:#0f1115; --bar:#171b24; --panel:#171b24; --text:#e8eaf0; --muted:#8b93a5; --line:#262b36; --bubble-ai:#1e2431; --bubble-me:#1f6f43; --accent:#07c160; --chip:#232936; }
+  html[data-theme="pink"] { --bg:#fdf0f4; --bar:#fff5f8; --panel:#fff; --text:#3a2430; --muted:#b07d92; --line:#f3d3de; --bubble-ai:#fff; --bubble-me:#ffb7cd; --accent:#e7548c; --chip:#fff; }
+  html[data-theme="blue"] { --bg:#e8f1fb; --bar:#f2f8ff; --panel:#fff; --text:#16283c; --muted:#7d94ad; --line:#cfdff2; --bubble-ai:#fff; --bubble-me:#a8d8ff; --accent:#2f7fe0; --chip:#fff; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); display:flex; height:100dvh; overflow:hidden; }
+  /* sidebar / drawer */
+  #side { width:280px; background:var(--panel); border-right:1px solid var(--line); padding:14px; overflow:auto; flex-shrink:0; z-index:40; transition:transform .25s; }
+  #side h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:12px; }
+  .groupTitle { font-size:12px; color:var(--muted); margin:14px 0 6px; font-weight:700; }
+  .member { display:flex; align-items:center; gap:9px; padding:7px 8px; border-radius:10px; margin-bottom:4px; cursor:pointer; }
+  .member:hover { background:var(--bg); }
+  .member .info { flex:1; min-width:0; }
+  .member b { font-size:14px; } .member span { color:var(--muted); font-size:11px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .member .tag, #profileCard .tag { display:inline-block; }
+  .tag { font-size:10px; padding:1px 6px; border-radius:8px; background:var(--bg); color:var(--muted); border:1px solid var(--line); margin-left:5px; vertical-align:1px; }
+  .member input[type=checkbox] { width:17px; height:17px; accent-color:var(--accent); flex-shrink:0; }
+  .off { opacity:.45; }
+  .avatar { width:40px; height:40px; border-radius:6px; object-fit:cover; flex-shrink:0; background:var(--bg); }
+  .disc-item { padding:8px 9px; border-radius:8px; cursor:pointer; font-size:13px; }
+  .disc-item:hover,.disc-item.active { background:var(--bg); }
+  #scrim { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:35; }
+  /* main chat */
+  #main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  #topbar { background:var(--bar); border-bottom:1px solid var(--line); padding:10px 14px; display:flex; align-items:center; gap:10px; }
+  #topbar .title { font-size:17px; font-weight:700; flex:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #topbar .count { color:var(--muted); font-weight:400; font-size:14px; }
+  .iconBtn { background:none; border:none; font-size:20px; cursor:pointer; color:var(--text); padding:2px 6px; }
+  select { background:var(--chip); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:5px 6px; font-size:13px; }
+  #pinned { margin:10px 14px 0; padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; white-space:pre-wrap; font-size:13.5px; display:none; }
+  #pinned b { color:var(--accent); }
+  #msgs { flex:1; overflow:auto; padding:14px 14px 8px; }
+  .timeSep { text-align:center; margin:14px 0 10px; }
+  .timeSep span { background:rgba(0,0,0,.14); color:#fff; font-size:11px; padding:2px 8px; border-radius:4px; }
+  html[data-theme="dark"] .timeSep span { background:#2a3142; color:#c6ccda; }
+  .topicSep { text-align:center; color:var(--muted); font-size:12.5px; margin:6px 0 14px; }
+  .msg { display:flex; gap:9px; margin-bottom:16px; align-items:flex-start; }
+  .msg .avatar { width:40px; height:40px; cursor:pointer; }
+  .msg .col { max-width:min(72%,640px); }
+  .msg .who { font-size:12px; color:var(--muted); margin-bottom:3px; }
+  .msg .body { position:relative; background:var(--bubble-ai); border-radius:6px; padding:9px 12px; white-space:pre-wrap; line-height:1.6; font-size:15px; word-break:break-word; box-shadow:0 1px 1px rgba(0,0,0,.05); }
+  .msg:not(.me) .body::before { content:''; position:absolute; left:-6px; top:13px; border:6px solid transparent; border-right-color:var(--bubble-ai); border-left:0; }
+  .msg.me { flex-direction:row-reverse; }
+  .msg.me .col { display:flex; flex-direction:column; align-items:flex-end; }
+  .msg.me .body { background:var(--bubble-me); }
+  .msg.me .body::before { content:''; position:absolute; right:-6px; top:13px; border:6px solid transparent; border-left-color:var(--bubble-me); border-right:0; }
+  .meAvatar { width:40px; height:40px; border-radius:6px; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; flex-shrink:0; }
+  .play { background:none; border:none; cursor:pointer; font-size:12px; color:var(--muted); padding:0 2px; }
+  /* bottom bar */
+  #bar { background:var(--bar); border-top:1px solid var(--line); padding:8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row + .row { margin-top:8px; }
+  #input { flex:1; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:10px; font-size:15px; height:42px; resize:none; min-width:0; }
+  button.act { background:var(--chip); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 11px; cursor:pointer; font-size:13px; white-space:nowrap; }
+  button.act:hover { filter:brightness(.97); }
+  button.send { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:10px 18px; font-size:15px; cursor:pointer; }
+  #toolbar { overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+  #toolbar::-webkit-scrollbar { display:none; }
+  #status { color:var(--muted); font-size:12px; min-height:15px; margin-top:5px; }
+  #votes { font-size:13px; color:var(--muted); }
+  /* profile modal */
+  #profileModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:60; align-items:center; justify-content:center; }
+  #profileCard { background:var(--panel); color:var(--text); border-radius:16px; padding:22px; width:min(360px,92vw); text-align:center; max-height:90dvh; overflow:auto; }
+  #profileCard .avatar { width:104px; height:104px; border-radius:14px; }
+  #profileCard h2 { margin:10px 0 2px; font-size:20px; }
+  #profileCard .bio { color:var(--muted); font-size:14px; margin:6px 0 12px; }
+  #profileCard .kv { text-align:left; font-size:13.5px; line-height:1.9; }
+  #profileCard .kv b { color:var(--muted); font-weight:600; }
+  @media (max-width:760px){
+    #side { position:fixed; top:0; bottom:0; left:0; transform:translateX(-105%); box-shadow:2px 0 14px rgba(0,0,0,.2); }
+    #side.open { transform:none; }
+    #side.open + #scrim { display:block; }
+    .msg .col { max-width:78%; }
+  }
+  @media (min-width:761px){ #side.hidden { display:none; } }
+</style>
+</head>
+<body>
+<div id="side">
+  <h1>AI 房间</h1>
+  <div class="sub">勾选 = 参会（全员发言只叫勾选的）· 点头像看资料卡</div>
+  <div id="members"></div>
+  <div class="groupTitle">讨论记录</div>
+  <div id="discs"></div>
+</div>
+<div id="scrim" onclick="toggleSide(false)"></div>
+<div id="main">
+  <div id="topbar">
+    <button class="iconBtn" onclick="toggleSide()" title="成员列表">☰</button>
+    <div class="title">AI 房间 <span class="count" id="memberCount"></span></div>
+    <select id="themeSel" title="界面颜色">
+      <option value="wechat">微信浅色</option>
+      <option value="dark">深色</option>
+      <option value="pink">樱花粉</option>
+      <option value="blue">天空蓝</option>
+    </select>
+  </div>
+  <div id="pinned"></div>
+  <div id="msgs"><div class="topicSep">在下面输入议题，点「新讨论」开始</div></div>
+  <div id="bar">
+    <div class="row" id="toolbar">
+      <button class="act" id="btnNew">＋ 新讨论</button>
+      <button class="act" id="btnAll">全员发言</button>
+      <button class="act" id="btnCritique">互相挑错</button>
+      <button class="act" id="btnVote">发起投票</button>
+      <button class="act" id="btnSummary">群主总结</button>
+      <button class="act" id="btnInvite">复制邀请链接</button>
+      <button class="act" id="btnKeys">接入我的 AI</button>
+      <label style="font-size:13px;color:var(--muted);white-space:nowrap"><input type="checkbox" id="autoRead"> 自动朗读</label>
+      <span id="votes"></span><span id="meName" style="font-size:12px;color:var(--muted);white-space:nowrap"></span>
+    </div>
+    <div class="row">
+      <textarea id="input" placeholder="发消息…（@1号 / @Claude 这样写只叫它）"></textarea>
+      <button class="send" id="btnSend">发送</button>
+    </div>
+    <div id="status"></div>
+  </div>
+</div>
+<div id="profileModal" onclick="if(event.target===this)this.style.display='none'">
+  <div id="profileCard"></div>
+</div>
+<script>
+const BUILD = 'sendfix3';
+let state = { host:null, members:[], discussions:[] };
+let curId = null;
+const $ = id => document.getElementById(id);
+const cur = () => state.discussions.find(d => d.id === curId);
+const allPeople = () => [...(state.host?[state.host]:[]), ...state.members];
+const memberOf = id => allPeople().find(m => m.id === id);
+const nameOf = m => (m.profile && m.profile.displayName) || m.name;
+const avatarOf = id => { const m = memberOf(id); return m && m.profile && m.profile.avatar ? m.profile.avatar : ''; };
+const avatarImg = id => avatarOf(id)
+  ? `<img class="avatar" src="${avatarOf(id)}?v=${BUILD}" alt="" onclick="showProfile('${id}')">`
+  : `<div class="avatar" style="display:flex;align-items:center;justify-content:center;font-weight:700">${escapeHtml((memberOf(id)?nameOf(memberOf(id)):'?').slice(0,1))}</div>`;
+const byok = () => JSON.parse(localStorage.getItem('airoom_byok') || '{}');
+const providerKey = m => byok()[{openai:'openai',gemini:'gemini',openrouter:'openrouter'}[m.provider] || ''];
+const isOn = m => m.configured || providerKey(m) || m.id === 'qwen';
+// ---- theme ----
+const themeSel = $('themeSel');
+themeSel.value = localStorage.getItem('airoom_theme') || 'wechat';
+document.documentElement.dataset.theme = themeSel.value;
+themeSel.onchange = () => { document.documentElement.dataset.theme = themeSel.value; localStorage.setItem('airoom_theme', themeSel.value); };
+// ---- sidebar drawer ----
+function toggleSide(force) {
+  const side = $('side');
+  if (window.innerWidth <= 760) side.classList.toggle('open', force);
+  else side.classList.toggle('hidden', force === undefined ? undefined : !force);
+}
+// ---- attending selection (persisted; core default on, role members default off) ----
+let attending = JSON.parse(localStorage.getItem('airoom_attending') || 'null');
+function isAttending(m) {
+  if (attending && m.id in attending) return attending[m.id];
+  return m.group === 'core';
+}
+function setAttending(id, v) {
+  attending = attending || {};
+  state.members.forEach(m => { if (!(m.id in attending)) attending[m.id] = m.group === 'core'; });
+  attending[id] = v;
+  localStorage.setItem('airoom_attending', JSON.stringify(attending));
+}
+// ---- voice ----
+const VOICE_PARAMS = { xiaoyue:{pitch:1.15,rate:1.0,off:4}, gpt:{pitch:1.05,rate:0.95,off:0}, gemini:{pitch:1.0,rate:0.9,off:1}, claude:{pitch:1.1,rate:1.08,off:2}, qwen:{pitch:1.0,rate:1.0,off:3},
+  gpt1:{pitch:1.25,rate:1.08,off:5}, gpt2:{pitch:1.15,rate:1.0,off:6}, gpt3:{pitch:0.95,rate:0.9,off:7}, gpt4:{pitch:1.2,rate:0.98,off:8}, gpt5:{pitch:1.05,rate:1.1,off:9} };
+function speakText(text, memberId) {
+  if (!('speechSynthesis' in window)) { $('status').textContent = '这个浏览器不支持语音朗读，换 Chrome/Edge/Safari 试试。'; return; }
+  const clean = String(text).replace(/[#*>`_~]/g,'').replace(/https?:\S+/g,'').trim();
+  if (!clean) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(clean);
+  const zh = speechSynthesis.getVoices().filter(v => /^zh/i.test(v.lang));
+  const prm = VOICE_PARAMS[memberId] || {pitch:1,rate:1,off:0};
+  if (zh.length) u.voice = zh[prm.off % zh.length];
+  else $('status').textContent = '没找到中文语音，将用系统默认语音朗读（可能不准）。';
+  u.lang = 'zh-CN'; u.pitch = prm.pitch; u.rate = prm.rate;
+  speechSynthesis.speak(u);
+}
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+$('autoRead').checked = localStorage.getItem('airoom_autoread') === '1';
+$('autoRead').onchange = e => localStorage.setItem('airoom_autoread', e.target.checked ? '1' : '0');
+function showProfile(id) {
+  const m = memberOf(id); if (!m) return;
+  const pr = m.profile || {};
+  $('profileCard').innerHTML = `${avatarImg(id)}
+    <h2>${escapeHtml(nameOf(m))}<span class="tag">${escapeHtml(m.tag || m.role)}</span></h2>
+    <div class="bio">${escapeHtml(pr.bio || '还没设计身份资料')}</div>
+    <div class="kv">
+      <div><b>性格风格</b> ${escapeHtml(pr.personality || '—')}</div>
+      <div><b>擅长领域</b> ${escapeHtml(pr.skills || '—')}</div>
+      <div><b>声音偏好</b> ${escapeHtml(pr.voicePref || '—')}</div>
+      <div><b>职责</b> ${escapeHtml(m.role)}</div>
+      <div><b>模型</b> ${escapeHtml(m.model)}</div>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      ${m.id === 'xiaoyue'
+        ? `<button class="send" onclick="document.getElementById('profileModal').style.display='none';speakOne(null,'summarize')">让她总结</button>`
+        : `<button class="send" onclick="document.getElementById('profileModal').style.display='none';speakOne('${m.id}','speak')">让她发言</button>`}
+      <button class="act" onclick="document.getElementById('profileModal').style.display='none'">关闭</button>
+    </div>`;
+  $('profileModal').style.display = 'flex';
+}
+async function api(path, body) {
+  const r = await fetch(path, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) } : undefined);
+  return r.json();
+}
+async function refresh() {
+  state = await api('/api/state');
+  if (!curId && state.discussions[0]) curId = state.discussions[0].id;
+  render();
+}
+function memberRow(m) {
+  const check = m.id === 'xiaoyue' ? '<span style="width:17px"></span>'
+    : `<input type="checkbox" title="参会" ${isAttending(m) ? 'checked' : ''} onclick="event.stopPropagation();setAttending('${m.id}',this.checked)">`;
+  return `<div class="member ${isOn(m) || m.id==='xiaoyue' ? '' : 'off'}" onclick="showProfile('${m.id}')">
+    ${avatarImg(m.id)}
+    <div class="info"><b>${escapeHtml(nameOf(m))}</b><span class="tag">${escapeHtml(m.tag || '')}</span>
+    <span>${escapeHtml((m.profile&&m.profile.bio)||m.role)}${m.id==='xiaoyue'||isOn(m)?'':' · 未配密钥'}</span></div>
+    ${check}</div>`;
+}
+function fmtTime(iso) {
+  const d = new Date(iso), now = new Date();
+  const hm = d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+  return d.toDateString() === now.toDateString() ? hm : `${d.getMonth()+1}月${d.getDate()}日 ${hm}`;
+}
+function render() {
+  const core = state.members.filter(m => m.group === 'core');
+  const role = state.members.filter(m => m.group === 'role');
+  $('members').innerHTML =
+    (state.host ? `<div class="groupTitle">群主</div>` + memberRow(state.host) : '') +
+    `<div class="groupTitle">核心成员</div>` + core.map(memberRow).join('') +
+    (role.length ? `<div class="groupTitle">分工成员（API人设）</div>` + role.map(memberRow).join('') : '');
+  $('memberCount').textContent = `(${allPeople().length + 1})`;
+  $('discs').innerHTML = state.discussions.map(d =>
+    `<div class="disc-item ${d.id===curId?'active':''}" onclick="curId='${d.id}';render();toggleSide(false)">${escapeHtml(d.topic)}</div>`).join('');
+  const d = cur(), pin = $('pinned');
+  if (d && d.pinned) { pin.style.display='block'; pin.innerHTML = '<b>📌 置顶结论</b>\n' + escapeHtml(d.pinned); }
+  else pin.style.display = 'none';
+  if (d) {
+    window._msgTexts = d.messages.map(m => m.content);
+    let lastT = 0;
+    $('msgs').innerHTML = `<div class="topicSep">议题：${escapeHtml(d.topic)}</div>` + d.messages.map((m,i) => {
+      const t = new Date(m.at).getTime();
+      const sep = (t - lastT > 5*60*1000) ? `<div class="timeSep"><span>${fmtTime(m.at)}</span></div>` : '';
+      lastT = t;
+      if (m.authorId === 'human') return sep + `<div class="msg me">
+        <div class="meAvatar">${escapeHtml((m.authorName||'我').slice(0,1))}</div>
+        <div class="col"><div class="who">${escapeHtml(m.authorName)}</div><div class="body">${escapeHtml(m.content)}</div></div></div>`;
+      return sep + `<div class="msg">
+        ${avatarImg(m.authorId)}
+        <div class="col"><div class="who">${escapeHtml(m.authorName)}<button class="play" title="朗读" onclick="speakText(window._msgTexts[${i}],'${m.authorId}')">🔊</button></div>
+        <div class="body">${escapeHtml(m.content)}</div></div></div>`;
+    }).join('');
+    $('msgs').scrollTop = $('msgs').scrollHeight;
+    const tally = {};
+    Object.values(d.votes||{}).forEach(v => tally[v]=(tally[v]||0)+1);
+    $('votes').textContent = Object.keys(tally).length ? '投票：'+Object.entries(tally).map(([k,v])=>`${k} ${v}票`).join(' · ') : '';
+  }
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function speakOne(id, mode) {
+  if (!cur()) { alert('先建一个讨论'); return; }
+  const m = state.members.find(x => x.id === id);
+  $('status').textContent = `${m ? nameOf(m) : '小月'} 正在输入…`;
+  const bubble = document.createElement('div');
+  bubble.className = 'msg';
+  bubble.innerHTML = `${avatarImg(id || 'xiaoyue')}<div class="col"><div class="who">${escapeHtml(m ? nameOf(m) : '小月（群主总结）')}</div><div class="body">…</div></div>`;
+  $('msgs').appendChild(bubble);
+  const bodyEl = bubble.querySelector('.body');
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+  let text = '', err = '';
+  try {
+    const r = await fetch(`/api/discussions/${curId}/speak`, { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ memberId:id, mode, byok: byok(), force:true }) });
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream:true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0,i).trim(); buf = buf.slice(i+1);
+        if (!line) continue;
+        const j = JSON.parse(line);
+        if (j.delta) { text += j.delta; bodyEl.textContent = text; $('msgs').scrollTop = $('msgs').scrollHeight; }
+        if (j.error) err = j.error;
+      }
+    }
+  } catch(e) { err = String(e); }
+  $('status').textContent = '';
+  if (err && !text) { bubble.remove(); $('status').textContent = err; return; }
+  await refresh();
+  if ($('autoRead').checked && text) speakText(text, id || 'xiaoyue');
+}
+async function round(mode) {
+  const list = state.members.filter(m => isAttending(m) && isOn(m));
+  if (!list.length) { $('status').textContent = '没有勾选参会成员，先在左侧勾选。'; return; }
+  $('status').textContent = `参会 ${list.length} 人发言中…`;
+  await Promise.all(list.map(m => speakOne(m.id, mode)));
+}
+$('btnNew').onclick = async () => {
+  const topic = $('input').value.trim();
+  if (!topic) { alert('先在输入框写议题'); return; }
+  const d = await api('/api/discussions', { topic });
+  curId = d.id; $('input').value = '';
+  await refresh();
+};
+$('btnSend').onclick = async () => {
+  const content = $('input').value.trim();
+  if (!content || !cur()) return;
+  $('input').value = '';
+  // Server triggers replies (attending list travels with the message, so
+  // checkbox state is never trapped in this browser's localStorage).
+  const attending = state.members.filter(m => isAttending(m) && isOn(m)).map(m => m.id);
+  const before = cur() ? cur().messages.length : 0;
+  const resp = await api(`/api/discussions/${curId}/message`,
+    { content, authorName: myName, attending, byok: byok(), clientBuild: BUILD });
+  const triggered = resp.triggered || [];
+  await refresh();
+  if (!triggered.length) { $('status').textContent = '没有勾选参会成员，先在左侧勾选。'; return; }
+  $('status').textContent = `参会 ${triggered.length} 人发言中…`;
+  // Poll until every triggered member's reply lands (or 90s).
+  const want = before + 1 + triggered.length;
+  for (let i = 0; i < 45; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    await refresh();
+    if (cur() && cur().messages.length >= want) break;
+  }
+  $('status').textContent = '';
+};
+$('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('btnSend').click(); } });
+$('btnAll').onclick = () => round('speak');
+$('btnCritique').onclick = () => round('critique');
+$('btnSummary').onclick = () => speakOne(null, 'summarize');
+$('btnVote').onclick = async () => {
+  if (!cur()) return;
+  const raw = prompt('投票选项，用 / 分隔，例如：做 / 不做 / 先试点');
+  if (!raw) return;
+  await api(`/api/discussions/${curId}/vote-options`, { options: raw.split('/').map(s=>s.trim()).filter(Boolean) });
+  await refresh();
+  await round('vote');
+};
+let myName = new URLSearchParams(location.search).get('name') || localStorage.getItem('airoom_name') || '';
+if (!myName) { myName = prompt('欢迎加入 AI 房间！你的名字是？') || '访客'; localStorage.setItem('airoom_name', myName); }
+$('meName').textContent = '我是 ' + myName;
+$('btnInvite').onclick = async () => {
+  const link = location.origin + location.pathname + (curId ? '?d=' + curId : '');
+  try { await navigator.clipboard.writeText(link); $('status').textContent = '邀请链接已复制：' + link; }
+  catch { prompt('复制这个邀请链接发给朋友：', link); }
+};
+$('btnKeys').onclick = () => {
+  const k = byok();
+  const openai = prompt('OpenAI API Key（GPT 与分工成员用，没有就留空）', k.openai || ''); if (openai===null) return;
+  const gemini = prompt('Gemini API Key（aistudio.google.com/apikey 免费拿，没有就留空）', k.gemini || ''); if (gemini===null) return;
+  const openrouter = prompt('OpenRouter API Key（Claude 用，没有就留空）', k.openrouter || ''); if (openrouter===null) return;
+  localStorage.setItem('airoom_byok', JSON.stringify({ openai:openai.trim(), gemini:gemini.trim(), openrouter:openrouter.trim() }));
+  $('status').textContent = '已保存到本浏览器。Key 只存在你这台设备，发言时单次透传、用完不存。';
+  refresh();
+};
+const urlD = new URLSearchParams(location.search).get('d');
+if (urlD) curId = urlD;
+refresh();
+</script>
+</body>
+</html>
