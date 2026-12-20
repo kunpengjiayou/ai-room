@@ -1,0 +1,9 @@
+.env
+data/
+node_modules/
+*.log
+OPEN-SOURCE-CHECKLIST.md
+avatar-src/
+avatars-montage.jpg
+avatars-anime-montage.jpg
+wechat-ui-screenshot.png
